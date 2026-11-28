@@ -1837,6 +1837,11 @@
     $("#r2SecretKeyInput").placeholder = hasKeys
       ? "Đã lưu (để trống nếu giữ nguyên)"
       : "Nhập Secret Access Key...";
+    $("#ghRepoUrlInput").value = s.github_repo_url || "";
+    $("#ghTokenInput").value = "";
+    $("#ghTokenInput").placeholder = s.github_has_token
+      ? "Đã lưu Token (để trống nếu giữ nguyên)"
+      : "Dán Fine-grained Token (Contents: Read & write)...";
 
     const banner = $("#r2StatusBanner");
     const title = $("#r2StatusTitle");
@@ -1941,32 +1946,65 @@
     }
   }
 
-  async function handleExportGithubPages() {
-    const btn = $("#exportGithubPagesBtn");
+  async function handleExportGithubPages(shouldPush = false) {
+    const btnExport = $("#exportGithubPagesBtn");
+    const btnPush = $("#exportAndPushGithubBtn");
+    const activeBtn = shouldPush ? btnPush : btnExport;
     const box = $("#exportGithubResult");
-    const prev = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Đang đóng gói...";
+    const prev = activeBtn.textContent;
+    btnExport.disabled = true;
+    btnPush.disabled = true;
+    activeBtn.textContent = shouldPush ? "Đang xuất & đẩy lên GitHub..." : "Đang đóng gói...";
     try {
-      const res = await apiFetch("/api/export/github-pages", { method: "POST", body: {} });
+      const res = await apiFetch("/api/export/github-pages", {
+        method: "POST",
+        body: {
+          push: shouldPush,
+          github_repo_url: $("#ghRepoUrlInput").value.trim(),
+          github_token: $("#ghTokenInput").value.trim(),
+        },
+      });
+      await refreshSettings();
+      syncR2FormFromSettings();
       box.hidden = false;
+      const pushLines = [];
+      if (shouldPush) {
+        if (res.push_ok) {
+          pushLines.push(
+            `<div style="margin-top:6px;color:#86efac;">🚀 Đã đẩy thẳng lên GitHub thành công (${escapeHtml(res.push_info?.commit || "ok")})! Đợi ~1 phút để web tự cập nhật.</div>`
+          );
+        } else {
+          pushLines.push(
+            `<div style="margin-top:6px;color:#fbbf24;">⚠️ Chưa đẩy lên GitHub: ${escapeHtml(res.push_error || "Lỗi không xác định")}</div>`
+          );
+        }
+      }
       const warningsHtml =
         res.warnings && res.warnings.length
           ? `<div style="margin-top:6px;color:#fbbf24;">⚠️ ${res.warnings.map((w) => escapeHtml(w)).join("<br>⚠️ ")}</div>`
-          : `<div style="margin-top:4px;color:#86efac;">✅ Đạt chuẩn kéo thả trực tiếp lên GitHub Pages (&lt; 100 tệp, &lt; 1 GB)!</div>`;
-      box.classList.toggle("has-warn", Boolean(res.warnings && res.warnings.length));
+          : `<div style="margin-top:4px;color:#86efac;">✅ Đạt chuẩn GitHub Pages (${res.total_files} tệp, ${res.total_mb} MB &lt; 1 GB)!</div>`;
+      const hasWarn = Boolean((res.warnings && res.warnings.length) || (shouldPush && !res.push_ok));
+      box.classList.toggle("has-warn", hasWarn);
       box.innerHTML = `
         <strong>Đã xuất xong tại:</strong> <code style="word-break:break-all;">${escapeHtml(res.output_dir)}</code><br>
         <span class="mono">${res.docs_count} bài · ${res.total_files} tệp · ${res.total_mb} MB (tệp lớn nhất: ${res.max_single_mb} MB)</span>
         ${warningsHtml}
+        ${pushLines.join("")}
       `;
       await refreshActivity();
-      showToast(`Đã xuất ${res.total_files} tệp (${res.total_mb} MB) cho GitHub Pages!`);
+      if (shouldPush && res.push_ok) {
+        showToast("Đã xuất & đẩy thẳng lên GitHub Pages thành công!");
+      } else if (shouldPush && !res.push_ok) {
+        showToast(res.push_error || "Đã xuất thư mục nhưng chưa đẩy lên được GitHub.", true);
+      } else {
+        showToast(`Đã xuất ${res.total_files} tệp (${res.total_mb} MB) cho GitHub Pages!`);
+      }
     } catch (err) {
       showToast(err.message, true);
     } finally {
-      btn.disabled = false;
-      btn.textContent = prev;
+      btnExport.disabled = false;
+      btnPush.disabled = false;
+      activeBtn.textContent = prev;
     }
   }
 
@@ -2571,7 +2609,8 @@
     $("#storageForm").addEventListener("submit", handleR2Submit);
     $("#testR2Btn").addEventListener("click", handleTestR2);
     $("#migrateR2Btn").addEventListener("click", handleMigrateR2);
-    $("#exportGithubPagesBtn").addEventListener("click", handleExportGithubPages);
+    $("#exportGithubPagesBtn").addEventListener("click", () => handleExportGithubPages(false));
+    $("#exportAndPushGithubBtn").addEventListener("click", () => handleExportGithubPages(true));
     $("#changePinForm").addEventListener("submit", handleChangePinSubmit);
 
     $("#uploadLogoBtn").addEventListener("click", () => $("#logoFileInput").click());

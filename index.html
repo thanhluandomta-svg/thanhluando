@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=6b1b4a595d">
+  <link rel="stylesheet" href="./static/css/style.css?v=32a5fbda26">
 </head>
 <body>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -706,12 +706,25 @@
         <div class="gh-export-box">
           <div class="gh-export-head">
             <div>
-              <strong>🌐 Xuất bản web tĩnh cho GitHub Pages (*.github.io)</strong>
+              <strong>🌐 Xuất bản &amp; Đẩy thẳng lên GitHub Pages (*.github.io)</strong>
               <p class="r2-hint muted-text">
-                Đóng gói giao diện, logo/ảnh bìa, danh mục và tài liệu công khai vào thư mục sạch để tải lên repo <code>thanhluando08.github.io</code> (chạy 24/7 không cần VPS).
+                Đóng gói giao diện, logo/ảnh bìa, danh mục và tài liệu công khai rồi đẩy lên repo GitHub (chạy 24/7 không cần VPS).
               </p>
             </div>
-            <button type="button" class="btn btn-primary" id="exportGithubPagesBtn">📦 Xuất web tĩnh GitHub.io</button>
+          </div>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="form-field">
+              <label for="ghRepoUrlInput">Link Git Repo GitHub</label>
+              <input type="url" id="ghRepoUrlInput" placeholder="https://github.com/user/repo.git" autocomplete="off">
+            </div>
+            <div class="form-field">
+              <label for="ghTokenInput">GitHub Token (chỉ dán 1 lần để bấm 1 nút là tự đẩy)</label>
+              <input type="password" id="ghTokenInput" placeholder="Dán Fine-grained Token (Contents: Read &amp; write)..." autocomplete="new-password">
+            </div>
+          </div>
+          <div class="modal-foot r2-actions" style="margin-top:8px;">
+            <button type="button" class="btn btn-ghost" id="exportGithubPagesBtn">📦 Chỉ xuất ra thư mục</button>
+            <button type="button" class="btn btn-primary" id="exportAndPushGithubBtn">🚀 Xuất &amp; Đẩy thẳng lên GitHub.io</button>
           </div>
           <div class="gh-export-result" id="exportGithubResult" hidden></div>
         </div>
@@ -761,7 +774,7 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="./data/library.js?v=6b1b4a595d"></script>
-<script src="./static/js/app.js?v=6b1b4a595d"></script>
+<script src="./data/library.js?v=32a5fbda26"></script>
+<script src="./static/js/app.js?v=32a5fbda26"></script>
 </body>
 </html>
