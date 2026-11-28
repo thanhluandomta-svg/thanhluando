@@ -379,10 +379,16 @@
 
     const logoUrl = s.logo_url || (IS_STATIC ? "./static/img/logo.jpg" : "/api/branding/logo");
     const coverUrl = s.cover_url || (IS_STATIC ? "./static/img/cover.jpg" : "/api/branding/cover");
+    let resolvedCoverUrl = coverUrl;
+    try {
+      resolvedCoverUrl = new URL(coverUrl, window.location.href).href;
+    } catch {
+      // Fallback to original coverUrl if URL construction fails
+    }
     $("#brandLogoImg").src = logoUrl;
     $("#faviconLink").href = logoUrl;
     $("#brandingLogoPreview").src = logoUrl;
-    document.documentElement.style.setProperty("--hero-cover-url", `url("${coverUrl}")`);
+    document.documentElement.style.setProperty("--hero-cover-url", `url("${resolvedCoverUrl}")`);
     applyBrandingVisuals(s);
 
     const tickerText = escapeHtml(s.ticker_text || "");

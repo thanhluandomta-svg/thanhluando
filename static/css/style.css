@@ -656,7 +656,7 @@ body.is-admin .admin-pill .status-dot {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: var(--hero-cover-url, url("/api/branding/cover"));
+  background-image: var(--hero-cover-url, url("../branding/cover_67d84a690ac2.jpg"));
   background-size: var(--hero-bg-size, cover);
   background-position: var(--cover-pos-x, 50%) var(--cover-pos-y, 46%);
   background-repeat: no-repeat;
@@ -1935,7 +1935,7 @@ tbody tr:hover {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: var(--hero-cover-url, url("/api/branding/cover"));
+  background-image: var(--hero-cover-url, url("../branding/cover_67d84a690ac2.jpg"));
   background-size: var(--hero-bg-size, cover);
   background-position: var(--cover-pos-x, 50%) var(--cover-pos-y, 46%);
   background-repeat: no-repeat;
