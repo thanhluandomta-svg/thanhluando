@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocVault — Kho Lưu Trữ &amp; Chia Sẻ Tài Liệu</title>
+  <link id="faviconLink" rel="icon" href="./static/branding/logo_e778b86ab37d.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/style.css?v=171d45aa6c">
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <img id="brandLogoImg" src="./static/branding/logo_e778b86ab37d.png" alt="Logo website">
+      </div>
+      <div class="brand-text">
+        <h1 id="brandName">DocVault</h1>
+        <span id="brandSubtitle">Kho lưu trữ tài liệu đa năng</span>
+      </div>
+      <button class="icon-btn mobile-only" id="closeSidebarBtn" title="Đóng menu">✕</button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-item active" data-nav="home">
+        <span class="ic">🏠</span>
+        <span class="nav-text">Trang chủ</span>
+      </div>
+      <div class="nav-item" data-nav="all">
+        <span class="ic">📚</span>
+        <span class="nav-text">Tất cả tài liệu</span>
+        <span class="nav-badge mono" id="navAllCount">0</span>
+      </div>
+      <div class="nav-item" data-nav="favorites">
+        <span class="ic">❤️</span>
+        <span class="nav-text">Đã lưu</span>
+        <span class="nav-badge mono" id="navFavCount">0</span>
+      </div>
+    </div>
+
+    <div class="nav-label-row">
+      <span class="nav-label">Thư mục tài liệu</span>
+      <button class="tiny-action-btn admin-only" id="newCategoryBtn" title="Tạo thư mục mới">+ Tạo</button>
+    </div>
+    <div class="nav-group" id="sidebarCategories"></div>
+
+    <div class="sidebar-footer">
+      <div class="storage-card">
+        <div class="storage-row">
+          <span>Dung lượng lưu trữ</span>
+          <strong class="mono" id="sidebarStorageSize">0 MB</strong>
+        </div>
+        <div class="storage-sub mono" id="sidebarStorageMeta">0 tệp · 0 lượt tải</div>
+      </div>
+      <button class="admin-switch-btn" id="sidebarAdminBtn">
+        <span id="sidebarAdminIcon">🔒</span>
+        <span id="sidebarAdminLabel">Bật chế độ Admin</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" id="openSidebarBtn" title="Mở danh mục">☰</button>
+        <div class="search-box">
+          <span class="search-ic">🔍</span>
+          <input type="search" id="searchInput" placeholder="Tìm tài liệu, tên file, tag... (nhấn /)" autocomplete="off">
+          <button class="search-clear" id="searchClearBtn" title="Xóa tìm kiếm" hidden>✕</button>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-primary" id="topUploadBtn">
+          <span>＋</span>
+          <span class="hide-sm">Tải tài liệu</span>
+        </button>
+
+        <div class="bell-wrap">
+          <button class="bell" id="bellBtn" title="Hoạt động gần đây">
+            🔔<span class="dot" id="bellDot"></span>
+          </button>
+          <div class="activity-popover" id="activityPopover" hidden>
+            <div class="popover-head">
+              <strong>Hoạt động gần đây</strong>
+              <span class="mono" id="activityCount">0</span>
+            </div>
+            <div class="activity-list" id="activityList"></div>
+          </div>
+        </div>
+
+        <button class="icon-btn admin-only" id="openSettingsBtn" title="Cài đặt kho tài liệu">⚙️</button>
+
+        <button class="admin-pill" id="topAdminBtn" title="Quản trị Admin">
+          <span class="status-dot"></span>
+          <span id="topAdminLabel">Khách</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- HOME PAGE -->
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <div class="hero-content">
+          <div class="hero-eyebrow" id="heroEyebrow">⚡ TỐC ĐỘ ÁNH SÁNG</div>
+          <h2 id="heroTitle">Kho Lưu Trữ &amp; Chia Sẻ Tài Liệu Đa Năng</h2>
+          <p id="heroDesc">Quản lý, phân loại và chia sẻ tài liệu PDF, Word, Excel, Slide, Ảnh và Video tập trung.</p>
+          <div class="hero-actions">
+            <button class="hero-btn" id="heroExploreBtn">Khám phá kho tài liệu →</button>
+            <button class="hero-btn ghost" id="heroUploadBtn">＋ Upload tài liệu mới</button>
+          </div>
+        </div>
+        <div class="hero-countdown" id="heroCountdown">
+          <div class="cd-head">
+            <div class="cd-title" id="cdTitle">Đếm ngược kỳ thi THPT Quốc gia 2027</div>
+            <div class="cd-sub" id="cdSubtitle">Lịch thi dự kiến ngày 11–12/06/2027 theo khung kế hoạch năm học của Bộ GD&amp;ĐT.</div>
+            <div class="cd-note mono" id="cdNote">11/06/2027 • 07:30 GMT+7 · Môn Toán: 14:20 — 11/06/2027</div>
+          </div>
+          <div class="countdown-grid">
+            <div class="cd-box">
+              <div class="cd-val mono" id="cdDays">0</div>
+              <div class="cd-lbl">ngày</div>
+            </div>
+            <div class="cd-box">
+              <div class="cd-val mono" id="cdHours">00</div>
+              <div class="cd-lbl">giờ</div>
+            </div>
+            <div class="cd-box">
+              <div class="cd-val mono" id="cdMinutes">00</div>
+              <div class="cd-lbl">phút</div>
+            </div>
+            <div class="cd-box">
+              <div class="cd-val mono" id="cdSeconds">00</div>
+              <div class="cd-lbl">giây</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker mono">
+        <span class="ticker-icon">📢</span>
+        <div class="ticker-track">
+          <div class="ticker-inner" id="tickerInner">
+            <span><b>Tài liệu mới luôn được cập nhật liên tục!</b></span>
+            <span><b>Tài liệu mới luôn được cập nhật liên tục!</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="kind-bar" id="homeKindBar">
+        <button class="kind-chip active" data-kind="all">✨ Tất cả</button>
+        <button class="kind-chip" data-kind="pdf">📄 PDF</button>
+        <button class="kind-chip" data-kind="word">📝 Word</button>
+        <button class="kind-chip" data-kind="excel">📊 Excel / CSV</button>
+        <button class="kind-chip" data-kind="slide">📽️ Slide</button>
+        <button class="kind-chip" data-kind="image">🖼️ Ảnh</button>
+        <button class="kind-chip" data-kind="video">🎬 Video</button>
+        <button class="kind-chip" data-kind="text">💻 Code / Text</button>
+        <button class="kind-chip" data-kind="archive">📦 ZIP / Nén</button>
+        <button class="kind-chip" data-kind="link">🔗 Liên kết</button>
+      </div>
+
+      <div id="homeSections"></div>
+    </section>
+
+    <!-- CATALOG / CATEGORY / SEARCH PAGE -->
+    <section class="page" id="page-catalog">
+      <div class="catalog-head">
+        <div>
+          <div class="breadcrumb" id="catalogBreadcrumb" hidden></div>
+          <div class="section-title-inline">
+            <h3 id="catalogTitle">📚 Tất cả tài liệu</h3>
+            <span class="mono count-pill" id="catalogCount">0 tài liệu</span>
+          </div>
+          <p class="catalog-desc" id="catalogDesc"></p>
+        </div>
+        <div class="catalog-head-actions">
+          <button class="btn btn-ghost admin-only" id="addBranchBtn" hidden>＋ Thêm nhánh</button>
+          <button class="btn btn-ghost admin-only" id="editCategoryBtn" hidden>✏️ Sửa thư mục</button>
+          <button class="btn btn-danger-ghost admin-only" id="deleteCategoryBtn" hidden>🗑️ Xóa thư mục</button>
+          <button class="btn btn-primary admin-only" id="catalogUploadBtn">＋ Thêm vào mục này</button>
+        </div>
+      </div>
+
+      <div class="branch-bar" id="branchBar" hidden></div>
+
+      <div id="subfoldersSection" hidden></div>
+
+      <div class="toolbar" id="catalogToolbar">
+        <div class="kind-bar compact" id="catalogKindBar">
+          <button class="kind-chip active" data-kind="all">Tất cả</button>
+          <button class="kind-chip" data-kind="pdf">PDF</button>
+          <button class="kind-chip" data-kind="word">Word</button>
+          <button class="kind-chip" data-kind="excel">Excel</button>
+          <button class="kind-chip" data-kind="slide">Slide</button>
+          <button class="kind-chip" data-kind="image">Ảnh</button>
+          <button class="kind-chip" data-kind="video">Video</button>
+          <button class="kind-chip" data-kind="text">Code/Text</button>
+          <button class="kind-chip" data-kind="archive">ZIP</button>
+          <button class="kind-chip" data-kind="link">Link</button>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="progress-inline mono" id="catalogProgress" title="Tài liệu đã đánh dấu hoàn thành trên trình duyệt này">0% đã xem</div>
+          <select id="sortSelect" class="select-input" aria-label="Sắp xếp">
+            <option value="newest">Ghim &amp; Mới nhất</option>
+            <option value="recent">Cập nhật gần nhất</option>
+            <option value="downloads">Tải nhiều nhất</option>
+            <option value="title">Tên A → Z</option>
+          </select>
+          <div class="view-toggle">
+            <button class="view-btn active" data-view="grid" title="Dạng thẻ">⊞</button>
+            <button class="view-btn" data-view="table" title="Dạng bảng">☰</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="catalogContainer"></div>
+      <div class="empty" id="catalogEmpty" hidden>
+        <div class="ic">📂</div>
+        <p id="catalogEmptyText">Chưa có tài liệu nào phù hợp bộ lọc hiện tại.</p>
+        <div class="empty-actions">
+          <button class="btn btn-ghost admin-only" id="emptyAddBranchBtn" hidden>＋ Tạo thư mục nhánh (THPT, ĐGNL...)</button>
+          <button class="btn btn-primary admin-only" id="emptyUploadBtn">＋ Tải tài liệu đầu tiên</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAVORITES PAGE -->
+    <section class="page" id="page-favorites">
+      <div class="catalog-head">
+        <div>
+          <div class="section-title-inline">
+            <h3>❤️ Tài liệu đã lưu</h3>
+            <span class="mono count-pill" id="favPageCount">0 tài liệu</span>
+          </div>
+          <p class="catalog-desc">Các tài liệu bạn đánh dấu ★ sẽ được lưu lại để truy cập nhanh.</p>
+        </div>
+      </div>
+      <div class="card-grid" id="favGrid"></div>
+      <div class="empty" id="favEmpty" hidden>
+        <div class="ic">⭐</div>
+        <p>Bạn chưa lưu tài liệu nào.<br>Nhấn biểu tượng ☆ ở góc trên thẻ tài liệu để lưu nhanh.</p>
+      </div>
+    </section>
+
+    <footer class="site-footer" id="siteFooter"></footer>
+  </div>
+</div>
+
+<!-- PREVIEW & DETAILS MODAL -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal-box modal-xl">
+    <div class="modal-head">
+      <div class="modal-head-info">
+        <span class="cat-badge" id="pvCategory">📁 Thư mục</span>
+        <h3 id="pvTitle">Tiêu đề tài liệu</h3>
+      </div>
+      <div class="modal-head-actions">
+        <button class="pill-btn" id="pvDoneBtn" title="Đánh dấu đã xem / hoàn thành">✓ Đánh dấu đã xem</button>
+        <button class="icon-btn" id="pvFavBtn" title="Lưu yêu thích">☆</button>
+        <button class="icon-btn" id="closePreviewBtn" title="Đóng">✕</button>
+      </div>
+    </div>
+
+    <div class="modal-body preview-layout">
+      <div class="preview-main">
+        <div class="preview-stage" id="pvStage"></div>
+      </div>
+
+      <aside class="preview-side">
+        <div class="pv-meta-block">
+          <div class="pv-badges" id="pvBadges"></div>
+          <p class="pv-desc" id="pvDesc"></p>
+          <div class="tags" id="pvTags"></div>
+          <div class="pv-stats mono" id="pvStats"></div>
+        </div>
+
+        <div class="pv-files-block">
+          <div class="pv-files-head">
+            <strong>Tệp &amp; Liên kết đính kèm</strong>
+            <a class="zip-link" id="pvDownloadZipBtn" href="#" hidden>📦 Tải tất cả (.zip)</a>
+          </div>
+          <div class="pv-file-list" id="pvFileList"></div>
+        </div>
+
+        <div class="pv-admin-bar admin-only" id="pvAdminBar">
+          <button class="btn btn-ghost" id="pvEditBtn">✏️ Chỉnh sửa / Thêm file</button>
+          <button class="btn btn-danger-ghost" id="pvDeleteBtn">🗑️ Xóa</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD / EDIT DOCUMENT MODAL -->
+<div class="modal-backdrop" id="docModal">
+  <div class="modal-box modal-lg">
+    <div class="modal-head">
+      <h3 id="docModalTitle">📤 Tải tài liệu mới</h3>
+      <button class="icon-btn" id="closeDocModalBtn">✕</button>
+    </div>
+    <form class="modal-body" id="docForm">
+      <input type="hidden" id="docIdInput">
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="docFileInput" multiple hidden>
+        <div class="dropzone-ic">☁️</div>
+        <div class="dropzone-title">Kéo &amp; thả file vào đây hoặc <span class="accent-link">chọn từ máy</span></div>
+        <div class="dropzone-sub mono" id="dropzoneLimitNote">Hỗ trợ PDF, Word, Excel, Slide, Ảnh, Video, Audio, Code, ZIP...</div>
+      </div>
+
+      <div class="queued-files" id="queuedFilesList"></div>
+      <div class="queued-files" id="existingFilesList"></div>
+
+      <div class="form-grid">
+        <div class="form-field span-2">
+          <label for="docTitleInput">Tiêu đề tài liệu *</label>
+          <input type="text" id="docTitleInput" required placeholder="Vd: Giáo trình Giải tích 2026 / Hợp đồng mẫu...">
+        </div>
+
+        <div class="form-field">
+          <label for="docCategorySelect">Thư mục *</label>
+          <select id="docCategorySelect" required></select>
+        </div>
+
+        <div class="form-field split-2">
+          <div>
+            <label for="docBadgeInput">Nhãn hiển thị</label>
+            <input type="text" id="docBadgeInput" placeholder="Vd: Quan trọng, Mới, Vip..." value="Tài liệu">
+          </div>
+          <div>
+            <label for="docBadgeColorSelect">Màu nhãn</label>
+            <select id="docBadgeColorSelect">
+              <option value="green">Xanh lá</option>
+              <option value="blue">Xanh dương</option>
+              <option value="purple">Tím</option>
+              <option value="amber">Vàng cam</option>
+              <option value="pink">Hồng</option>
+              <option value="red">Đỏ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field span-2">
+          <label for="docDescInput">Mô tả ngắn</label>
+          <textarea id="docDescInput" rows="2" placeholder="Tóm tắt nội dung, ghi chú phiên bản hoặc hướng dẫn sử dụng..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="docTagsInput">Từ khóa / Tags (ngăn cách bằng dấu phẩy)</label>
+          <input type="text" id="docTagsInput" placeholder="Vd: PDF, Nội bộ, 2026">
+        </div>
+
+        <div class="form-field">
+          <label for="docUrlInput">Link Video / Liên kết ngoài (tùy chọn)</label>
+          <input type="url" id="docUrlInput" placeholder="https://youtube.com/watch?v=... hoặc link Drive">
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="check-item">
+          <input type="checkbox" id="docPinnedCheck">
+          <span>📌 Ghim lên mục Nổi bật</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="docDraftCheck">
+          <span>🔒 Lưu dạng Nháp (chỉ Admin nhìn thấy)</span>
+        </label>
+      </div>
+
+      <div class="upload-progress" id="uploadProgressWrap" hidden>
+        <div class="progress-track"><div class="progress-fill" id="uploadProgressBar"></div></div>
+        <span class="mono" id="uploadProgressText">0%</span>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelDocBtn">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="saveDocBtn">💾 Lưu &amp; Tải lên</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CATEGORY MODAL -->
+<div class="modal-backdrop" id="catModal">
+  <div class="modal-box modal-sm">
+    <div class="modal-head">
+      <h3 id="catModalTitle">📁 Tạo thư mục mới</h3>
+      <button class="icon-btn" id="closeCatModalBtn">✕</button>
+    </div>
+    <form class="modal-body" id="catForm">
+      <input type="hidden" id="catIdInput">
+      <div class="form-field">
+        <label>Biểu tượng</label>
+        <div class="emoji-picker" id="emojiPicker">
+          <button type="button" class="emoji-btn active" data-emoji="📁">📁</button>
+          <button type="button" class="emoji-btn" data-emoji="📘">📘</button>
+          <button type="button" class="emoji-btn" data-emoji="📝">📝</button>
+          <button type="button" class="emoji-btn" data-emoji="📊">📊</button>
+          <button type="button" class="emoji-btn" data-emoji="🎬">🎬</button>
+          <button type="button" class="emoji-btn" data-emoji="💻">💻</button>
+          <button type="button" class="emoji-btn" data-emoji="🎓">🎓</button>
+          <button type="button" class="emoji-btn" data-emoji="🧾">🧾</button>
+          <button type="button" class="emoji-btn" data-emoji="📦">📦</button>
+          <button type="button" class="emoji-btn" data-emoji="⚡">⚡</button>
+        </div>
+        <input type="text" id="catIconInput" value="📁" maxlength="8" placeholder="Hoặc nhập emoji bất kỳ">
+      </div>
+      <div class="form-field">
+        <label for="catParentSelect">Thuộc thư mục cha</label>
+        <select id="catParentSelect"></select>
+      </div>
+      <div class="form-field">
+        <label for="catNameInput">Tên thư mục *</label>
+        <div class="preset-chips" id="catPresetChips">
+          <button type="button" class="preset-chip" data-preset="THPT">THPT</button>
+          <button type="button" class="preset-chip" data-preset="ĐGNL">ĐGNL</button>
+          <button type="button" class="preset-chip" data-preset="HSA">HSA</button>
+          <button type="button" class="preset-chip" data-preset="TSA">TSA</button>
+          <button type="button" class="preset-chip" data-preset="Chuyên đề">Chuyên đề</button>
+          <button type="button" class="preset-chip" data-preset="Đề thi thử">Đề thi thử</button>
+        </div>
+        <input type="text" id="catNameInput" required placeholder="Vd: THPT, ĐGNL, Chuyên đề...">
+      </div>
+      <div class="form-field">
+        <label for="catDescInput">Mô tả thư mục</label>
+        <textarea id="catDescInput" rows="2" placeholder="Mô tả ngắn nội dung thư mục..."></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelCatBtn">Hủy</button>
+        <button type="submit" class="btn btn-primary">Lưu thư mục</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN PIN MODAL -->
+<div class="modal-backdrop" id="pinModal">
+  <div class="modal-box modal-sm">
+    <div class="modal-head">
+      <h3>🔐 Bật chế độ Quản trị (Admin)</h3>
+      <button class="icon-btn" id="closePinModalBtn">✕</button>
+    </div>
+    <form class="modal-body" id="pinForm">
+      <p class="muted-text">Nhập mã PIN để mở quyền tải tài liệu lên, tạo thư mục, sửa và xóa dữ liệu trên máy chủ.</p>
+      <div class="form-field">
+        <label for="pinInput">Mã PIN Admin</label>
+        <input type="password" id="pinInput" required autocomplete="current-password" placeholder="Nhập mã PIN...">
+      </div>
+      <div class="pin-hint mono">💡 Mã PIN mặc định lần đầu: <b>123456</b> (đổi trong phần Cài đặt ⚙️)</div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelPinBtn">Đóng</button>
+        <button type="submit" class="btn btn-primary">Mở khóa Admin</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ADMIN SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-box modal-md">
+    <div class="modal-head">
+      <h3>⚙️ Cài đặt Kho Tài Liệu</h3>
+      <button class="icon-btn" id="closeSettingsBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="lb-tabs" id="settingsTabs">
+        <button type="button" class="lb-tab active" data-tab="appearance">Giao diện &amp; Thông tin</button>
+        <button type="button" class="lb-tab" data-tab="branding">Logo &amp; Ảnh bìa</button>
+        <button type="button" class="lb-tab" data-tab="contact">Liên hệ &amp; Mạng XH</button>
+        <button type="button" class="lb-tab" data-tab="storage">☁️ Lưu trữ &amp; GitHub.io</button>
+        <button type="button" class="lb-tab" data-tab="security">Đổi mã PIN Admin</button>
+      </div>
+
+      <form id="settingsForm" class="settings-panel">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="setSiteName">Tên thương hiệu / Website</label>
+            <input type="text" id="setSiteName" required>
+          </div>
+          <div class="form-field">
+            <label for="setSiteSubtitle">Mô tả phụ (Sidebar)</label>
+            <input type="text" id="setSiteSubtitle">
+          </div>
+          <div class="form-field span-2">
+            <label for="setHeroEyebrow">Dòng nhãn trên Hero</label>
+            <input type="text" id="setHeroEyebrow">
+          </div>
+          <div class="form-field span-2">
+            <label for="setHeroTitle">Tiêu đề Hero Banner</label>
+            <input type="text" id="setHeroTitle">
+          </div>
+          <div class="form-field span-2">
+            <label for="setHeroDesc">Mô tả Hero Banner</label>
+            <textarea id="setHeroDesc" rows="2"></textarea>
+          </div>
+          <div class="form-field span-2">
+            <label for="setTicker">Chữ chạy thông báo (Ticker)</label>
+            <input type="text" id="setTicker">
+          </div>
+          <div class="form-field">
+            <label for="setCountdownTitle">Tiêu đề đồng hồ đếm ngược</label>
+            <input type="text" id="setCountdownTitle" placeholder="Đếm ngược kỳ thi THPT Quốc gia 2027">
+          </div>
+          <div class="form-field">
+            <label for="setCountdownTarget">Ngày giờ thi (GMT+7)</label>
+            <input type="datetime-local" id="setCountdownTarget">
+          </div>
+          <div class="form-field span-2">
+            <label for="setCountdownSub">Mô tả lịch thi</label>
+            <input type="text" id="setCountdownSub">
+          </div>
+          <div class="form-field span-2">
+            <label for="setCountdownNote">Ghi chú giờ thi / môn thi</label>
+            <input type="text" id="setCountdownNote">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+        </div>
+      </form>
+
+      <div id="brandingPanel" class="settings-panel" hidden>
+        <div class="branding-grid">
+          <div class="branding-card">
+            <div class="branding-card-head">
+              <strong>Logo Website &amp; Avatar</strong>
+              <span class="mono" id="logoPreviewDims">44px · 100%</span>
+            </div>
+            <div class="branding-logo-preview-wrap">
+              <div class="branding-logo-circle">
+                <img id="brandingLogoPreview" src="./static/branding/logo_e778b86ab37d.png" alt="Logo preview">
+              </div>
+            </div>
+            <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="branding-actions">
+              <button type="button" class="btn btn-primary" id="uploadLogoBtn">📷 Tải logo mới</button>
+              <button type="button" class="btn btn-ghost" id="resetLogoBtn">↺ Mặc định</button>
+            </div>
+            <div class="range-controls">
+              <label class="range-row">
+                <span>Kích thước khung</span>
+                <input type="range" id="logoSizeRange" min="32" max="80" step="2" value="44">
+                <strong class="mono" id="logoSizeVal">44px</strong>
+              </label>
+              <label class="range-row">
+                <span>Thu phóng ảnh</span>
+                <input type="range" id="logoZoomRange" min="100" max="220" step="5" value="100">
+                <strong class="mono" id="logoZoomVal">100%</strong>
+              </label>
+              <label class="range-row">
+                <span>Vị trí ngang</span>
+                <input type="range" id="logoPosXRange" min="0" max="100" step="2" value="50">
+                <strong class="mono" id="logoPosXVal">50%</strong>
+              </label>
+              <label class="range-row">
+                <span>Vị trí dọc</span>
+                <input type="range" id="logoPosYRange" min="0" max="100" step="2" value="22">
+                <strong class="mono" id="logoPosYVal">22%</strong>
+              </label>
+            </div>
+          </div>
+
+          <div class="branding-card">
+            <div class="branding-card-head">
+              <strong>Ảnh bìa Hero Banner</strong>
+              <span class="mono" id="coverPreviewDims">240px · 100%</span>
+            </div>
+            <div class="branding-cover-preview" id="brandingCoverPreview"></div>
+            <input type="file" id="coverFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="branding-actions">
+              <button type="button" class="btn btn-primary" id="uploadCoverBtn">🖼️ Tải ảnh bìa mới</button>
+              <button type="button" class="btn btn-ghost" id="resetCoverBtn">↺ Mặc định</button>
+            </div>
+            <div class="range-controls">
+              <label class="range-row">
+                <span>Kiểu hiển thị</span>
+                <select id="coverFitSelect" class="select-input" style="padding:4px 10px;font-size:12px;">
+                  <option value="cover">Phủ kín khung</option>
+                  <option value="contain">Hiện trọn ảnh</option>
+                </select>
+              </label>
+              <label class="range-row">
+                <span>Chiều cao bìa</span>
+                <input type="range" id="heroHeightRange" min="180" max="480" step="10" value="240">
+                <strong class="mono" id="heroHeightVal">240px</strong>
+              </label>
+              <label class="range-row">
+                <span>Thu phóng ảnh</span>
+                <input type="range" id="coverZoomRange" min="80" max="220" step="5" value="100">
+                <strong class="mono" id="coverZoomVal">100%</strong>
+              </label>
+              <label class="range-row">
+                <span>Vị trí ngang</span>
+                <input type="range" id="coverPosXRange" min="0" max="100" step="2" value="50">
+                <strong class="mono" id="coverPosXVal">50%</strong>
+              </label>
+              <label class="range-row">
+                <span>Vị trí dọc</span>
+                <input type="range" id="coverPosYRange" min="0" max="100" step="2" value="46">
+                <strong class="mono" id="coverPosYVal">46%</strong>
+              </label>
+              <label class="range-row">
+                <span>Độ tối lớp phủ</span>
+                <input type="range" id="coverOverlayRange" min="0" max="90" step="2" value="68">
+                <strong class="mono" id="coverOverlayVal">68%</strong>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot" style="margin-top:12px;">
+          <button type="button" class="btn btn-ghost" id="resetLayoutBrandingBtn">↺ Đặt lại kích thước mặc định</button>
+          <button type="button" class="btn btn-primary" id="saveBrandingLayoutBtn">💾 Lưu kích thước &amp; vị trí</button>
+        </div>
+      </div>
+
+      <form id="contactForm" class="settings-panel" hidden>
+        <div class="form-grid">
+          <div class="form-field span-2">
+            <label for="setContactAuthor">Tên chủ sở hữu / Quản trị viên</label>
+            <input type="text" id="setContactAuthor" placeholder="Vd: ThanhLuan · HVKTQS.MTA">
+          </div>
+          <div class="form-field">
+            <label for="setContactPhone">Số điện thoại</label>
+            <input type="text" id="setContactPhone" placeholder="0868.896.487">
+          </div>
+          <div class="form-field">
+            <label for="setContactEmail">Gmail / Email</label>
+            <input type="email" id="setContactEmail" placeholder="thanhluando.mta@gmail.com">
+          </div>
+          <div class="form-field span-2">
+            <label for="setContactFacebook">Link Facebook</label>
+            <input type="url" id="setContactFacebook" placeholder="https://web.facebook.com/...">
+          </div>
+          <div class="form-field span-2">
+            <label for="setContactGithub">Link GitHub</label>
+            <input type="url" id="setContactGithub" placeholder="https://github.com/...">
+          </div>
+          <div class="form-field">
+            <label for="setContactInstagram">Link Instagram</label>
+            <input type="url" id="setContactInstagram" placeholder="https://www.instagram.com/...">
+          </div>
+          <div class="form-field">
+            <label for="setContactTiktok">Link TikTok</label>
+            <input type="url" id="setContactTiktok" placeholder="https://www.tiktok.com/@...">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="submit" class="btn btn-primary">Lưu thông tin liên hệ</button>
+        </div>
+      </form>
+
+      <form id="storageForm" class="settings-panel" hidden>
+        <div class="r2-status-box" id="r2StatusBanner">
+          <strong id="r2StatusTitle">Đang kiểm tra trạng thái lưu trữ...</strong>
+          <p class="muted-text" id="r2StatusDesc">
+            Kết nối Cloudflare R2 để lưu không giới hạn dung lượng (~40 GB) và tải file trực tiếp không tốn băng thông VPS Azure.
+          </p>
+        </div>
+        <div class="checkbox-row" style="margin: 12px 0;">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="r2EnabledCheck">
+            <span>Bật lưu trữ tệp tải lên lên Cloudflare R2</span>
+          </label>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="r2AccountIdInput">Cloudflare Account ID</label>
+            <input type="text" id="r2AccountIdInput" placeholder="Vd: 9f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c" autocomplete="off">
+          </div>
+          <div class="form-field">
+            <label for="r2BucketInput">Tên R2 Bucket</label>
+            <input type="text" id="r2BucketInput" placeholder="Vd: docvault-files" autocomplete="off">
+          </div>
+          <div class="form-field">
+            <label for="r2AccessKeyInput">R2 Access Key ID</label>
+            <input type="password" id="r2AccessKeyInput" placeholder="Nhập Access Key ID..." autocomplete="new-password">
+          </div>
+          <div class="form-field">
+            <label for="r2SecretKeyInput">R2 Secret Access Key</label>
+            <input type="password" id="r2SecretKeyInput" placeholder="Nhập Secret Access Key..." autocomplete="new-password">
+          </div>
+          <div class="form-field span-2">
+            <label for="r2PublicDomainInput">Custom Public Domain (tùy chọn — bỏ trống nếu dùng link R2 an toàn có chữ ký)</label>
+            <input type="url" id="r2PublicDomainInput" placeholder="https://files.example.com (có thể để trống)">
+          </div>
+        </div>
+        <p class="r2-hint muted-text" id="r2KeyHint">
+          Khóa bí mật được lưu trên máy chủ và không bao giờ gửi lại về trình duyệt. Để trống ô khóa nếu muốn giữ nguyên khóa cũ.
+        </p>
+        <div class="modal-foot r2-actions">
+          <button type="button" class="btn btn-ghost" id="testR2Btn">🔌 Kiểm tra kết nối</button>
+          <button type="button" class="btn btn-ghost" id="migrateR2Btn">🚀 Đẩy tệp cũ lên R2</button>
+          <button type="submit" class="btn btn-primary">💾 Lưu cấu hình R2</button>
+        </div>
+
+        <div class="gh-export-box">
+          <div class="gh-export-head">
+            <div>
+              <strong>🌐 Xuất bản web tĩnh cho GitHub Pages (*.github.io)</strong>
+              <p class="r2-hint muted-text">
+                Đóng gói giao diện, logo/ảnh bìa, danh mục và tài liệu công khai vào thư mục sạch để tải lên repo <code>thanhluando08.github.io</code> (chạy 24/7 không cần VPS).
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary" id="exportGithubPagesBtn">📦 Xuất web tĩnh GitHub.io</button>
+          </div>
+          <div class="gh-export-result" id="exportGithubResult" hidden></div>
+        </div>
+      </form>
+
+      <form id="changePinForm" class="settings-panel" hidden>
+        <div class="form-field">
+          <label for="curPinInput">Mã PIN hiện tại</label>
+          <input type="password" id="curPinInput" required>
+        </div>
+        <div class="form-field">
+          <label for="newPinInput">Mã PIN mới (4–32 ký tự)</label>
+          <input type="password" id="newPinInput" minlength="4" maxlength="32" required>
+        </div>
+        <div class="form-field">
+          <label for="confirmPinInput">Nhập lại mã PIN mới</label>
+          <input type="password" id="confirmPinInput" minlength="4" maxlength="32" required>
+        </div>
+        <div class="modal-foot">
+          <button type="submit" class="btn btn-primary">Cập nhật mã PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE / CONFIRM MODAL -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-box modal-sm">
+    <div class="modal-head">
+      <h3 id="confirmTitle">Xác nhận</h3>
+      <button class="icon-btn" id="closeConfirmBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" class="muted-text"></p>
+      <div class="form-field" id="moveCategoryWrap" hidden>
+        <label for="moveCategorySelect">Chuyển tài liệu sang thư mục khác (hoặc xóa kèm):</label>
+        <select id="moveCategorySelect"></select>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelConfirmBtn">Hủy</button>
+        <button type="button" class="btn btn-danger" id="okConfirmBtn">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="./data/library.js?v=171d45aa6c"></script>
+<script src="./static/js/app.js?v=171d45aa6c"></script>
+</body>
+</html>
