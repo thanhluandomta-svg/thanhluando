@@ -528,7 +528,8 @@
   }
 
   function updateNavCounts() {
-    $("#navAllCount").textContent = state.documents.length;
+    const navAllEl = $("#navAllCount");
+    if (navAllEl) navAllEl.textContent = state.documents.length;
     const validIds = new Set(state.documents.map((d) => d.id));
     let favCount = 0;
     state.favorites.forEach((id) => {
