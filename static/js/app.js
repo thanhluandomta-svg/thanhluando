@@ -143,48 +143,63 @@
     return payload;
   }
 
-  function toEmbedUrl(rawUrl) {
+  function parseExternalEmbed(rawUrl) {
     try {
       const u = new URL(rawUrl);
+      let ytId = null;
       if (u.hostname.includes("youtu.be")) {
-        const id = u.pathname.replace(/^\/+/, "").split("/")[0];
-        return id ? `https://www.youtube.com/embed/${id}` : null;
-      }
-      if (u.hostname.includes("youtube.com")) {
+        ytId = u.pathname.replace(/^\/+/, "").split("/")[0] || null;
+      } else if (u.hostname.includes("youtube.com") || u.hostname.includes("youtube-nocookie.com")) {
         if (u.searchParams.get("v")) {
-          return `https://www.youtube.com/embed/${u.searchParams.get("v")}`;
+          ytId = u.searchParams.get("v");
+        } else {
+          const parts = u.pathname.split("/").filter(Boolean);
+          if ((parts[0] === "shorts" || parts[0] === "embed" || parts[0] === "live") && parts[1]) {
+            ytId = parts[1];
+          }
         }
-        const parts = u.pathname.split("/").filter(Boolean);
-        if ((parts[0] === "shorts" || parts[0] === "embed") && parts[1]) {
-          return `https://www.youtube.com/embed/${parts[1]}`;
-        }
+      }
+      if (ytId && /^[A-Za-z0-9_-]{6,20}$/.test(ytId)) {
+        return {
+          provider: "youtube",
+          videoId: ytId,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1&iv_load_policy=3`,
+        };
       }
       if (u.hostname.includes("vimeo.com")) {
         const id = u.pathname.split("/").filter(Boolean)[0];
         if (id && /^\d+$/.test(id)) {
-          return `https://player.vimeo.com/video/${id}`;
+          return { provider: "vimeo", embedUrl: `https://player.vimeo.com/video/${id}` };
         }
       }
       if (u.hostname === "drive.google.com") {
         const fileMatch = u.pathname.match(/\/file\/d\/([^/]+)/);
         if (fileMatch && fileMatch[1]) {
-          return `https://drive.google.com/file/d/${fileMatch[1]}/preview`;
+          return { provider: "drive", embedUrl: `https://drive.google.com/file/d/${fileMatch[1]}/preview` };
         }
         const openId = u.searchParams.get("id");
         if (openId && (u.pathname === "/open" || u.pathname === "/uc")) {
-          return `https://drive.google.com/file/d/${openId}/preview`;
+          return { provider: "drive", embedUrl: `https://drive.google.com/file/d/${openId}/preview` };
         }
       }
       if (u.hostname === "docs.google.com") {
         const docMatch = u.pathname.match(/\/(document|spreadsheets|presentation)\/d\/([^/]+)/);
         if (docMatch && docMatch[1] && docMatch[2]) {
-          return `https://docs.google.com/${docMatch[1]}/d/${docMatch[2]}/preview`;
+          return {
+            provider: "drive",
+            embedUrl: `https://docs.google.com/${docMatch[1]}/d/${docMatch[2]}/preview`,
+          };
         }
       }
       return null;
     } catch {
       return null;
     }
+  }
+
+  function toEmbedUrl(rawUrl) {
+    const parsed = parseExternalEmbed(rawUrl);
+    return parsed ? parsed.embedUrl : null;
   }
 
   // ---- DATA LOADING ----
@@ -929,16 +944,18 @@
       `);
     }
 
-    const recent = [...filtered].sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
-    blocks.push(`
-      <div class="section-head">
-        <h3>${state.kindFilter === "all" ? "⚡ Mới cập nhật gần đây" : "🔎 Tài liệu phù hợp bộ lọc"}</h3>
-        <button type="button" class="section-link" data-jump-nav="all">Mở toàn bộ kho →</button>
-      </div>
-      <div class="scroll-row">
-        ${recent.slice(0, 12).map(cardHTML).join("")}
-      </div>
-    `);
+    if (state.kindFilter !== "all") {
+      const recent = [...filtered].sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));
+      blocks.push(`
+        <div class="section-head">
+          <h3>🔎 Tài liệu phù hợp bộ lọc</h3>
+          <button type="button" class="section-link" data-jump-nav="all">Mở toàn bộ kho →</button>
+        </div>
+        <div class="scroll-row">
+          ${recent.slice(0, 12).map(cardHTML).join("")}
+        </div>
+      `);
+    }
 
     host.innerHTML = blocks.join("");
   }
@@ -1419,9 +1436,33 @@
     }
 
     if (target.type === "url") {
-      const embed = toEmbedUrl(doc.external_url);
-      if (embed) {
-        stage.innerHTML = `<iframe src="${escapeHtml(embed)}" allowfullscreen></iframe>`;
+      const parsed = parseExternalEmbed(doc.external_url);
+      if (parsed && parsed.provider === "youtube") {
+        const catLabel = `${doc.category_icon || "🎬"} ${doc.category_path || doc.category_name || "Video"}`;
+        stage.innerHTML = `
+          <div class="video-stage-wrap" id="videoStageWrap">
+            <div class="video-facade" role="button" tabindex="0" aria-label="Phát video ${escapeHtml(doc.title)}">
+              <span class="cat-badge">${escapeHtml(catLabel)}</span>
+              <button type="button" class="video-play-circle" aria-label="Phát video">▶</button>
+              <h4 class="video-facade-title">${escapeHtml(doc.title)}</h4>
+              <span class="video-facade-sub">Nhấn ▶ để phát bài giảng 16:9</span>
+            </div>
+          </div>
+        `;
+        const wrap = $("#videoStageWrap");
+        const startPlay = () => {
+          wrap.innerHTML = `<iframe src="${escapeHtml(parsed.embedUrl)}" title="${escapeHtml(doc.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+        };
+        const facade = wrap.querySelector(".video-facade");
+        facade.addEventListener("click", startPlay);
+        facade.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            startPlay();
+          }
+        });
+      } else if (parsed) {
+        stage.innerHTML = `<iframe src="${escapeHtml(parsed.embedUrl)}" title="${escapeHtml(doc.title)}" allowfullscreen></iframe>`;
       } else {
         stage.innerHTML = `
           <div class="preview-fallback">
