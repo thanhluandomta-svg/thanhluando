@@ -710,7 +710,7 @@
             ${doc.is_pinned ? `<span class="badge badge-soft" title="Đã ghim">📌</span>` : ""}
             ${doc.is_draft ? `<span class="badge badge-amber">NHÁP</span>` : ""}
           </div>
-          <button type="button" class="card-star${isFav ? " on" : ""}" data-action="fav" data-doc-id="${doc.id}" title="Lưu yêu thích">
+          <button type="button" class="card-star${isFav ? " on" : ""}" data-action="fav" data-doc-id="${doc.id}" title="Lưu yêu thích" aria-label="Lưu yêu thích">
             ${isFav ? "★" : "☆"}
           </button>
         </div>
@@ -774,7 +774,7 @@
                   <tr data-doc-id="${doc.id}">
                     <td>
                       <div style="display:flex;align-items:center;gap:8px;">
-                        <button type="button" class="card-star${isFav ? " on" : ""}" data-action="fav" data-doc-id="${doc.id}">${isFav ? "★" : "☆"}</button>
+                        <button type="button" class="card-star${isFav ? " on" : ""}" data-action="fav" data-doc-id="${doc.id}" title="Lưu yêu thích" aria-label="Lưu yêu thích">${isFav ? "★" : "☆"}</button>
                         <div>
                           <div style="font-weight:600;">${escapeHtml(doc.title)}</div>
                           <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">
@@ -1373,7 +1373,7 @@
             <div class="pv-file-name">${escapeHtml(att.original_name)}</div>
             <div class="pv-file-sub mono">${escapeHtml(att.file_ext.toUpperCase() || "FILE")} · ${formatBytes(att.file_size)}${storageBadge}</div>
           </div>
-          <a class="icon-btn" href="${att.download_url}" download="${escapeHtml(att.original_name)}" data-action="download-inline" data-doc-id="${doc.id}" title="Tải tệp này">⬇</a>
+          <a class="icon-btn" href="${att.download_url}" download="${escapeHtml(att.original_name)}" data-action="download-inline" data-doc-id="${doc.id}" title="Tải tệp này" aria-label="Tải tệp ${escapeHtml(att.original_name)}">⬇</a>
         </div>
       `;
     });

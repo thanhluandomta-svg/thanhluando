@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https://www.youtube.com https://player.vimeo.com https://drive.google.com https://docs.google.com https:; connect-src 'self' https:; object-src 'self'; base-uri 'self'; form-action 'self';">
   <title>DocVault — Kho Lưu Trữ &amp; Chia Sẻ Tài Liệu</title>
   <link id="faviconLink" rel="icon" href="./static/branding/logo_dc8235e8f033.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=74f13b5997">
+  <link rel="stylesheet" href="./static/css/style.css?v=fbbbc49bae">
 </head>
 <body>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <div class="app">
   <!-- SIDEBAR -->
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Danh mục tài liệu">
     <div class="brand">
       <div class="brand-mark">
         <img id="brandLogoImg" src="./static/branding/logo_dc8235e8f033.jpg" alt="Logo website">
@@ -24,7 +28,7 @@
         <h1 id="brandName">DocVault</h1>
         <span id="brandSubtitle">Kho lưu trữ tài liệu đa năng</span>
       </div>
-      <button class="icon-btn mobile-only" id="closeSidebarBtn" title="Đóng menu">✕</button>
+      <button class="icon-btn mobile-only" id="closeSidebarBtn" title="Đóng menu" aria-label="Đóng menu">✕</button>
     </div>
 
     <div class="nav-group">
@@ -66,14 +70,14 @@
   </aside>
 
   <!-- MAIN -->
-  <div class="main">
+  <main class="main">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="icon-btn mobile-only" id="openSidebarBtn" title="Mở danh mục">☰</button>
+        <button class="icon-btn mobile-only" id="openSidebarBtn" title="Mở danh mục" aria-label="Mở danh mục">☰</button>
         <div class="search-box">
-          <span class="search-ic">🔍</span>
-          <input type="search" id="searchInput" placeholder="Tìm tài liệu, tên file, tag... (nhấn /)" autocomplete="off">
-          <button class="search-clear" id="searchClearBtn" title="Xóa tìm kiếm" hidden>✕</button>
+          <span class="search-ic" aria-hidden="true">🔍</span>
+          <input type="search" id="searchInput" aria-label="Tìm kiếm tài liệu" placeholder="Tìm tài liệu, tên file, tag... (nhấn /)" autocomplete="off">
+          <button class="search-clear" id="searchClearBtn" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm" hidden>✕</button>
         </div>
       </div>
 
@@ -84,7 +88,7 @@
         </button>
 
         <div class="bell-wrap">
-          <button class="bell" id="bellBtn" title="Hoạt động gần đây">
+          <button class="bell" id="bellBtn" title="Hoạt động gần đây" aria-label="Hoạt động gần đây">
             🔔<span class="dot" id="bellDot"></span>
           </button>
           <div class="activity-popover" id="activityPopover" hidden>
@@ -96,7 +100,7 @@
           </div>
         </div>
 
-        <button class="icon-btn admin-only" id="openSettingsBtn" title="Cài đặt kho tài liệu">⚙️</button>
+        <button class="icon-btn admin-only" id="openSettingsBtn" title="Cài đặt kho tài liệu" aria-label="Cài đặt kho tài liệu">⚙️</button>
 
         <button class="admin-pill" id="topAdminBtn" title="Quản trị Admin">
           <span class="status-dot"></span>
@@ -216,8 +220,8 @@
             <option value="title">Tên A → Z</option>
           </select>
           <div class="view-toggle">
-            <button class="view-btn active" data-view="grid" title="Dạng thẻ">⊞</button>
-            <button class="view-btn" data-view="table" title="Dạng bảng">☰</button>
+            <button class="view-btn active" data-view="grid" title="Dạng thẻ" aria-label="Hiển thị dạng thẻ">⊞</button>
+            <button class="view-btn" data-view="table" title="Dạng bảng" aria-label="Hiển thị dạng bảng">☰</button>
           </div>
         </div>
       </div>
@@ -252,7 +256,7 @@
     </section>
 
     <footer class="site-footer" id="siteFooter"></footer>
-  </div>
+  </main>
 </div>
 
 <!-- PREVIEW & DETAILS MODAL -->
@@ -265,8 +269,8 @@
       </div>
       <div class="modal-head-actions">
         <button class="pill-btn" id="pvDoneBtn" title="Đánh dấu đã xem / hoàn thành">✓ Đánh dấu đã xem</button>
-        <button class="icon-btn" id="pvFavBtn" title="Lưu yêu thích">☆</button>
-        <button class="icon-btn" id="closePreviewBtn" title="Đóng">✕</button>
+        <button class="icon-btn" id="pvFavBtn" title="Lưu yêu thích" aria-label="Lưu yêu thích">☆</button>
+        <button class="icon-btn" id="closePreviewBtn" title="Đóng" aria-label="Đóng cửa sổ xem trước">✕</button>
       </div>
     </div>
 
@@ -305,7 +309,7 @@
   <div class="modal-box modal-lg">
     <div class="modal-head">
       <h3 id="docModalTitle">📤 Tải tài liệu mới</h3>
-      <button class="icon-btn" id="closeDocModalBtn">✕</button>
+      <button class="icon-btn" id="closeDocModalBtn" aria-label="Đóng">✕</button>
     </div>
     <form class="modal-body" id="docForm">
       <input type="hidden" id="docIdInput">
@@ -394,12 +398,12 @@
   <div class="modal-box modal-sm">
     <div class="modal-head">
       <h3 id="catModalTitle">📁 Tạo thư mục mới</h3>
-      <button class="icon-btn" id="closeCatModalBtn">✕</button>
+      <button class="icon-btn" id="closeCatModalBtn" aria-label="Đóng">✕</button>
     </div>
     <form class="modal-body" id="catForm">
       <input type="hidden" id="catIdInput">
       <div class="form-field">
-        <label>Biểu tượng</label>
+        <label for="catIconInput">Biểu tượng</label>
         <div class="emoji-picker" id="emojiPicker">
           <button type="button" class="emoji-btn active" data-emoji="📁">📁</button>
           <button type="button" class="emoji-btn" data-emoji="📘">📘</button>
@@ -447,7 +451,7 @@
   <div class="modal-box modal-sm">
     <div class="modal-head">
       <h3>🔐 Bật chế độ Quản trị (Admin)</h3>
-      <button class="icon-btn" id="closePinModalBtn">✕</button>
+      <button class="icon-btn" id="closePinModalBtn" aria-label="Đóng">✕</button>
     </div>
     <form class="modal-body" id="pinForm">
       <p class="muted-text">Nhập mã PIN để mở quyền tải tài liệu lên, tạo thư mục, sửa và xóa dữ liệu trên máy chủ.</p>
@@ -469,7 +473,7 @@
   <div class="modal-box modal-md">
     <div class="modal-head">
       <h3>⚙️ Cài đặt Kho Tài Liệu</h3>
-      <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      <button class="icon-btn" id="closeSettingsBtn" aria-label="Đóng">✕</button>
     </div>
     <div class="modal-body">
       <div class="lb-tabs" id="settingsTabs">
@@ -756,7 +760,7 @@
   <div class="modal-box modal-sm">
     <div class="modal-head">
       <h3 id="confirmTitle">Xác nhận</h3>
-      <button class="icon-btn" id="closeConfirmBtn">✕</button>
+      <button class="icon-btn" id="closeConfirmBtn" aria-label="Đóng">✕</button>
     </div>
     <div class="modal-body">
       <p id="confirmMessage" class="muted-text"></p>
@@ -774,7 +778,7 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="./data/library.js?v=74f13b5997"></script>
-<script src="./static/js/app.js?v=74f13b5997"></script>
+<script src="./data/library.js?v=fbbbc49bae"></script>
+<script src="./static/js/app.js?v=fbbbc49bae"></script>
 </body>
 </html>
