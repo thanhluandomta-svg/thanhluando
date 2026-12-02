@@ -536,10 +536,15 @@
   }
 
   function renderStats() {
+    const sizeEl = $("#sidebarStorageSize");
+    const metaEl = $("#sidebarStorageMeta");
+    if (!sizeEl && !metaEl) return;
     const st = state.stats || {};
-    $("#sidebarStorageSize").textContent = formatBytes(st.total_bytes || 0);
-    $("#sidebarStorageMeta").textContent =
-      `${st.total_docs ?? 0} bài · ${st.total_files ?? 0} tệp · ${st.total_downloads ?? 0} lượt tải`;
+    if (sizeEl) sizeEl.textContent = formatBytes(st.total_bytes || 0);
+    if (metaEl) {
+      metaEl.textContent =
+        `${st.total_docs ?? 0} bài · ${st.total_files ?? 0} tệp · ${st.total_downloads ?? 0} lượt tải`;
+    }
   }
 
   function updateNavCounts() {

@@ -2431,6 +2431,7 @@ tbody tr:hover {
 body.is-static-mode .admin-only,
 body.is-static-mode .admin-switch-btn,
 body.is-static-mode .admin-pill,
+body.is-static-mode .sidebar-footer,
 body.is-static-mode #topUploadBtn,
 body.is-static-mode #heroUploadBtn {
   display: none !important;
