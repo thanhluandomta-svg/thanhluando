@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com https://docs.google.com https:; connect-src 'self' https:; object-src 'self'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com https://docs.google.com https:; connect-src 'self' https:; object-src 'self'; base-uri 'self'; form-action 'self';">
   <title>HVKTQS.MTA — Kho Lưu Trữ &amp; Chia Sẻ Tài Liệu</title>
   <link id="faviconLink" rel="icon" href="./static/branding/logo_dc8235e8f033.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./static/css/style.css?v=0543797f38">
+  <link rel="stylesheet" href="./static/css/style.css?v=b9e3d0e88d">
 </head>
 <body>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -149,14 +149,6 @@
       <div class="kind-bar" id="homeKindBar">
         <button class="kind-chip active" data-kind="all">✨ Tất cả</button>
         <button class="kind-chip" data-kind="pdf">📄 PDF</button>
-        <button class="kind-chip" data-kind="word">📝 Word</button>
-        <button class="kind-chip" data-kind="excel">📊 Excel / CSV</button>
-        <button class="kind-chip" data-kind="slide">📽️ Slide</button>
-        <button class="kind-chip" data-kind="image">🖼️ Ảnh</button>
-        <button class="kind-chip" data-kind="video">🎬 Video</button>
-        <button class="kind-chip" data-kind="text">💻 Code / Text</button>
-        <button class="kind-chip" data-kind="archive">📦 ZIP / Nén</button>
-        <button class="kind-chip" data-kind="link">🔗 Liên kết</button>
       </div>
 
       <div id="homeSections"></div>
@@ -189,14 +181,6 @@
         <div class="kind-bar compact" id="catalogKindBar">
           <button class="kind-chip active" data-kind="all">Tất cả</button>
           <button class="kind-chip" data-kind="pdf">PDF</button>
-          <button class="kind-chip" data-kind="word">Word</button>
-          <button class="kind-chip" data-kind="excel">Excel</button>
-          <button class="kind-chip" data-kind="slide">Slide</button>
-          <button class="kind-chip" data-kind="image">Ảnh</button>
-          <button class="kind-chip" data-kind="video">Video</button>
-          <button class="kind-chip" data-kind="text">Code/Text</button>
-          <button class="kind-chip" data-kind="archive">ZIP</button>
-          <button class="kind-chip" data-kind="link">Link</button>
         </div>
 
         <div class="toolbar-right">
@@ -766,7 +750,7 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="./data/library.js?v=0543797f38"></script>
-<script src="./static/js/app.js?v=0543797f38"></script>
+<script src="./data/library.js?v=b9e3d0e88d"></script>
+<script src="./static/js/app.js?v=b9e3d0e88d"></script>
 </body>
 </html>

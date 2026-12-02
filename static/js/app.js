@@ -1425,7 +1425,290 @@
     }
   }
 
+  let pdfJsLoadPromise = null;
+  let activePdfRenderToken = 0;
+  let activePdfCleanup = null;
+
+  function shouldUseInlinePdfJs() {
+    const ua = navigator.userAgent || "";
+    const isMobileUA = /Android|iPhone|iPad|iPod|Mobile|Tablet|IEMobile|Opera Mini/i.test(ua);
+    const isIPadOS = navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua);
+    const isNarrowTouch =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 960px) and (pointer: coarse)").matches;
+    const nativeDisabled = typeof navigator.pdfViewerEnabled === "boolean" && !navigator.pdfViewerEnabled;
+    return isMobileUA || isIPadOS || isNarrowTouch || nativeDisabled;
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsLoadPromise) return pdfJsLoadPromise;
+    const basePrefix = IS_STATIC ? "./static/vendor/pdfjs/" : "/static/vendor/pdfjs/";
+    const libUrl = new URL(`${basePrefix}pdf.min.js`, window.location.href).href;
+    const workerUrl = new URL(`${basePrefix}pdf.worker.min.js`, window.location.href).href;
+
+    pdfJsLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = libUrl;
+      script.async = true;
+      script.onload = () => {
+        if (!window.pdfjsLib) {
+          pdfJsLoadPromise = null;
+          reject(new Error("Không thể khởi tạo trình xem PDF."));
+          return;
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+        resolve(window.pdfjsLib);
+      };
+      script.onerror = () => {
+        pdfJsLoadPromise = null;
+        reject(new Error("Không thể tải thư viện xem PDF."));
+      };
+      document.head.appendChild(script);
+    });
+    return pdfJsLoadPromise;
+  }
+
+  function cleanupActivePdf() {
+    activePdfRenderToken += 1;
+    if (typeof activePdfCleanup === "function") {
+      try {
+        activePdfCleanup();
+      } catch {
+        // Ignore cleanup errors
+      }
+      activePdfCleanup = null;
+    }
+  }
+
+  async function renderPdfJsViewer(stage, att, doc) {
+    const token = ++activePdfRenderToken;
+    const pdfUrl = new URL(att.preview_url, window.location.href).href;
+    const downloadUrl = escapeHtml(att.download_url || att.preview_url);
+    const fileName = escapeHtml(att.original_name || "tai-lieu.pdf");
+
+    stage.innerHTML = `
+      <div class="pdf-viewer-shell">
+        <div class="pdf-toolbar">
+          <div class="pdf-toolbar-group">
+            <span class="pdf-page-pill mono" id="pdfPageIndicator">Đang tải...</span>
+          </div>
+          <div class="pdf-toolbar-group">
+            <button type="button" class="pdf-tool-btn" id="pdfZoomOutBtn" title="Thu nhỏ" aria-label="Thu nhỏ PDF">−</button>
+            <span class="pdf-zoom-val mono" id="pdfZoomVal">100%</span>
+            <button type="button" class="pdf-tool-btn" id="pdfZoomInBtn" title="Phóng to" aria-label="Phóng to PDF">＋</button>
+            <button type="button" class="pdf-tool-btn" id="pdfZoomFitBtn" title="Vừa chiều ngang">Vừa</button>
+          </div>
+          <div class="pdf-toolbar-group">
+            <a class="pdf-tool-btn" href="${escapeHtml(pdfUrl)}" target="_blank" rel="noopener noreferrer" title="Mở toàn màn hình" aria-label="Mở PDF ở tab mới">↗</a>
+            <a class="pdf-tool-btn" href="${downloadUrl}" download="${fileName}" data-action="download-inline" data-doc-id="${doc.id}" title="Tải về" aria-label="Tải PDF về máy">⬇</a>
+          </div>
+        </div>
+        <div class="pdf-viewport" id="pdfViewport">
+          <div class="pdf-status-box">Đang mở tài liệu PDF...</div>
+        </div>
+      </div>
+    `;
+
+    try {
+      const pdfjsLib = await loadPdfJs();
+      if (token !== activePdfRenderToken) return;
+
+      const loadingTask = pdfjsLib.getDocument({
+        url: pdfUrl,
+        isEvalSupported: false,
+      });
+
+      let pdfDoc = null;
+      let observer = null;
+      let resizeTimer = null;
+      let onResize = null;
+      let destroyed = false;
+
+      activePdfCleanup = () => {
+        destroyed = true;
+        if (observer) observer.disconnect();
+        if (resizeTimer) clearTimeout(resizeTimer);
+        if (onResize) window.removeEventListener("resize", onResize);
+        if (loadingTask && typeof loadingTask.destroy === "function") {
+          loadingTask.destroy().catch(() => {});
+        }
+        if (pdfDoc && typeof pdfDoc.destroy === "function") {
+          pdfDoc.destroy().catch(() => {});
+        }
+      };
+
+      pdfDoc = await loadingTask.promise;
+      if (destroyed || token !== activePdfRenderToken) {
+        pdfDoc.destroy().catch(() => {});
+        return;
+      }
+
+      const numPages = pdfDoc.numPages;
+      const viewportEl = $("#pdfViewport");
+      const pageIndicator = $("#pdfPageIndicator");
+      const zoomValEl = $("#pdfZoomVal");
+      if (!viewportEl) return;
+
+      const firstPage = await pdfDoc.getPage(1);
+      if (destroyed || token !== activePdfRenderToken) return;
+      const firstBaseVp = firstPage.getViewport({ scale: 1 });
+
+      let zoomFactor = 1.0;
+      let renderEpoch = 0;
+
+      const updatePageIndicator = () => {
+        if (!pageIndicator || !viewportEl) return;
+        const slots = viewportEl.querySelectorAll(".pdf-page-slot");
+        if (!slots.length) return;
+        const vpTop = viewportEl.getBoundingClientRect().top + 36;
+        let current = 1;
+        for (let i = 0; i < slots.length; i += 1) {
+          if (slots[i].getBoundingClientRect().top <= vpTop) {
+            current = i + 1;
+          } else {
+            break;
+          }
+        }
+        pageIndicator.textContent = `${current} / ${numPages}`;
+      };
+
+      const renderPageSlot = async (slot, pageNum, scale, epoch) => {
+        if (destroyed || token !== activePdfRenderToken || epoch !== renderEpoch) return;
+        if (slot.dataset.renderedEpoch === String(epoch) || slot.dataset.renderingEpoch === String(epoch)) {
+          return;
+        }
+        slot.dataset.renderingEpoch = String(epoch);
+        try {
+          const page = await pdfDoc.getPage(pageNum);
+          if (destroyed || token !== activePdfRenderToken || epoch !== renderEpoch) return;
+          const cssVp = page.getViewport({ scale });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          const renderVp = page.getViewport({ scale: scale * dpr });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(renderVp.width));
+          canvas.height = Math.max(1, Math.floor(renderVp.height));
+          const ctx = canvas.getContext("2d", { alpha: false });
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+          if (destroyed || token !== activePdfRenderToken || epoch !== renderEpoch) return;
+
+          slot.style.width = `${Math.round(cssVp.width)}px`;
+          slot.style.height = `${Math.round(cssVp.height)}px`;
+          slot.innerHTML = "";
+          slot.appendChild(canvas);
+          slot.dataset.renderedEpoch = String(epoch);
+        } catch {
+          if (!destroyed && token === activePdfRenderToken && epoch === renderEpoch) {
+            slot.innerHTML = `<div class="pdf-page-loading">Không thể hiển thị trang ${pageNum}</div>`;
+          }
+        } finally {
+          delete slot.dataset.renderingEpoch;
+        }
+      };
+
+      const buildPages = () => {
+        renderEpoch += 1;
+        const epoch = renderEpoch;
+        if (observer) observer.disconnect();
+
+        const availWidth = Math.max(260, viewportEl.clientWidth - 20);
+        const fitScale = availWidth / firstBaseVp.width;
+        const scale = Math.max(0.35, fitScale * zoomFactor);
+        const estWidth = Math.round(firstBaseVp.width * scale);
+        const estHeight = Math.round(firstBaseVp.height * scale);
+
+        zoomValEl.textContent = `${Math.round(zoomFactor * 100)}%`;
+        pageIndicator.textContent = `1 / ${numPages}`;
+        viewportEl.innerHTML = "";
+
+        const slots = [];
+        for (let p = 1; p <= numPages; p += 1) {
+          const slot = document.createElement("div");
+          slot.className = "pdf-page-slot";
+          slot.dataset.pageNum = String(p);
+          slot.style.width = `${estWidth}px`;
+          slot.style.height = `${estHeight}px`;
+          slot.innerHTML = `<div class="pdf-page-loading mono">Đang hiển thị trang ${p}...</div>`;
+          viewportEl.appendChild(slot);
+          slots.push(slot);
+        }
+
+        if (typeof IntersectionObserver === "function") {
+          observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  const slot = entry.target;
+                  const p = Number(slot.dataset.pageNum);
+                  renderPageSlot(slot, p, scale, epoch);
+                }
+              });
+            },
+            { root: viewportEl, rootMargin: "450px 0px" }
+          );
+          slots.forEach((slot) => observer.observe(slot));
+        } else {
+          slots.forEach((slot) => renderPageSlot(slot, Number(slot.dataset.pageNum), scale, epoch));
+        }
+
+        // Eagerly render first 2 pages right away for instant display
+        slots.slice(0, 2).forEach((slot) => renderPageSlot(slot, Number(slot.dataset.pageNum), scale, epoch));
+      };
+
+      viewportEl.addEventListener("scroll", updatePageIndicator, { passive: true });
+      $("#pdfZoomOutBtn").addEventListener("click", () => {
+        zoomFactor = Math.max(0.6, Number((zoomFactor - 0.2).toFixed(2)));
+        buildPages();
+      });
+      $("#pdfZoomInBtn").addEventListener("click", () => {
+        zoomFactor = Math.min(2.4, Number((zoomFactor + 0.2).toFixed(2)));
+        buildPages();
+      });
+      $("#pdfZoomFitBtn").addEventListener("click", () => {
+        zoomFactor = 1.0;
+        buildPages();
+      });
+
+      let lastWidth = viewportEl.clientWidth;
+      onResize = () => {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (destroyed || token !== activePdfRenderToken) return;
+          if (Math.abs(viewportEl.clientWidth - lastWidth) > 16) {
+            lastWidth = viewportEl.clientWidth;
+            buildPages();
+          }
+        }, 200);
+      };
+      window.addEventListener("resize", onResize);
+
+      buildPages();
+    } catch {
+      if (token !== activePdfRenderToken) return;
+      stage.innerHTML = `
+        <div class="preview-fallback">
+          <div class="big-ic">📄</div>
+          <h4>${fileName}</h4>
+          <p class="mono">PDF · ${formatBytes(att.file_size)}<br>Nhấn nút bên dưới để mở trực tiếp hoặc tải tài liệu về máy.</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="${escapeHtml(pdfUrl)}" target="_blank" rel="noopener noreferrer">
+              ↗ Mở PDF trực tiếp
+            </a>
+            <a class="btn btn-ghost" href="${downloadUrl}" download="${fileName}" data-action="download-inline" data-doc-id="${doc.id}">
+              ⬇️ Tải về
+            </a>
+          </div>
+        </div>
+      `;
+    }
+  }
+
   async function renderPreviewStage(doc) {
+    cleanupActivePdf();
     const stage = $("#pvStage");
     const target = state.previewTarget;
 
@@ -1487,7 +1770,11 @@
     if (!att) return;
 
     if (att.file_kind === "pdf") {
-      stage.innerHTML = `<iframe src="${att.preview_url}" title="${escapeHtml(att.original_name)}"></iframe>`;
+      if (shouldUseInlinePdfJs()) {
+        await renderPdfJsViewer(stage, att, doc);
+      } else {
+        stage.innerHTML = `<iframe src="${att.preview_url}" title="${escapeHtml(att.original_name)}"></iframe>`;
+      }
       return;
     }
     if (att.can_inline_preview && att.file_kind === "image") {
@@ -1550,6 +1837,7 @@
   }
 
   function closePreviewModal() {
+    cleanupActivePdf();
     $("#previewModal").classList.remove("active");
     $("#pvStage").innerHTML = "";
     state.previewDoc = null;
