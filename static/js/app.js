@@ -384,7 +384,7 @@
 
   function applySettingsToUI() {
     const s = state.settings;
-    const siteName = s.site_name || "DocVault";
+    const siteName = s.site_name || "HVKTQS.MTA";
     document.title = `${siteName} — ${s.site_subtitle || "Kho tài liệu"}`;
     $("#brandName").textContent = siteName;
     $("#brandSubtitle").textContent = s.site_subtitle || "";
@@ -460,7 +460,7 @@
   function renderFooter() {
     const footer = $("#siteFooter");
     const s = state.settings || {};
-    const author = s.contact_author || s.site_name || "DocVault";
+    const author = s.contact_author || s.site_name || "HVKTQS.MTA";
     const phone = String(s.contact_phone || "").trim();
     const email = String(s.contact_email || "").trim();
     const logoUrl = s.logo_url || (IS_STATIC ? "./static/img/logo.jpg" : "/api/branding/logo");
