@@ -3,6 +3,8 @@
 
   const STORAGE_FAVS = "docvault_favorites_v1";
   const STORAGE_DONE = "docvault_done_v1";
+  const STORAGE_LOCAL_VIEWS = "docvault_local_views_v1";
+  const ABACUS_API_BASE = "https://abacus.jasoncameron.dev";
   const STATIC_PAYLOAD =
     typeof window !== "undefined" && window.__DOCVAULT_STATIC__
       ? window.__DOCVAULT_STATIC__
@@ -202,6 +204,112 @@
     return parsed ? parsed.embedUrl : null;
   }
 
+  function loadLocalViewsMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_LOCAL_VIEWS) || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveLocalViewsMap(map) {
+    try {
+      localStorage.setItem(STORAGE_LOCAL_VIEWS, JSON.stringify(map));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getStaticCounterNamespace() {
+    const host = String(window.location.hostname || "hvktqs-mta")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const firstSeg = String(window.location.pathname || "")
+      .split("/")
+      .filter(Boolean)[0] || "docs";
+    const seg = firstSeg
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    return `hvktqs-${host}-${seg}`.slice(0, 60) || "hvktqs-mta-docs";
+  }
+
+  function canUseRemoteCounter() {
+    return (
+      IS_STATIC &&
+      typeof fetch === "function" &&
+      (window.location.protocol === "https:" || window.location.protocol === "http:")
+    );
+  }
+
+  async function fetchAbacusCount(docId, action) {
+    if (!canUseRemoteCounter()) return null;
+    const ns = getStaticCounterNamespace();
+    const url = `${ABACUS_API_BASE}/${action}/${encodeURIComponent(ns)}/doc-${encodeURIComponent(String(docId))}`;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+    try {
+      const res = await fetch(url, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined,
+      });
+      if (action === "get" && res.status === 404) return 0;
+      if (!res.ok) return null;
+      const data = await res.json();
+      const val = Number(data && data.value);
+      return Number.isFinite(val) && val >= 0 ? val : null;
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function syncDocViewsInDOM(docId, count) {
+    const safeCount = Math.max(0, Number(count || 0));
+    const docInList = state.documents.find((d) => d.id === docId);
+    if (docInList) docInList.views_count = safeCount;
+    const docInStatic = state.staticDocuments.find((d) => d.id === docId);
+    if (docInStatic) docInStatic.views_count = safeCount;
+
+    $$(`[data-views-doc-id="${docId}"] .card-views-num`).forEach((el) => {
+      el.textContent = String(safeCount);
+    });
+
+    if (state.previewDoc && state.previewDoc.id === docId) {
+      state.previewDoc.views_count = safeCount;
+      const pvStats = $("#pvStats");
+      if (pvStats) {
+        pvStats.textContent = `👁️ ${safeCount} lượt xem · ⬇ ${state.previewDoc.downloads_count} lượt tải · Cập nhật ${formatDate(state.previewDoc.updated_at)}`;
+      }
+    }
+  }
+
+  async function hydrateStaticViewCounts(docs) {
+    if (!canUseRemoteCounter() || !Array.isArray(docs) || !docs.length) return;
+    const localViews = loadLocalViewsMap();
+    const queue = [...docs];
+    const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
+      while (queue.length) {
+        const doc = queue.shift();
+        if (!doc) break;
+        const remoteVal = await fetchAbacusCount(doc.id, "get");
+        if (remoteVal === null) continue;
+        const baseViews = Math.max(0, Number(doc._base_views_count ?? doc.views_count ?? 0));
+        const localBump = Math.max(0, Number(localViews[doc.id] || 0));
+        const merged = Math.max(baseViews + remoteVal, baseViews + localBump, Number(doc.views_count || 0));
+        if (merged !== Number(doc.views_count || 0)) {
+          syncDocViewsInDOM(doc.id, merged);
+        }
+      }
+    });
+    await Promise.all(workers);
+  }
+
   // ---- DATA LOADING ----
   async function bootstrap() {
     try {
@@ -212,7 +320,16 @@
         state.categories = Array.isArray(STATIC_PAYLOAD.categories) ? STATIC_PAYLOAD.categories : [];
         state.stats = STATIC_PAYLOAD.stats || {};
         state.activity = Array.isArray(STATIC_PAYLOAD.activity) ? STATIC_PAYLOAD.activity : [];
-        state.staticDocuments = Array.isArray(STATIC_PAYLOAD.documents) ? STATIC_PAYLOAD.documents : [];
+        const localViews = loadLocalViewsMap();
+        state.staticDocuments = (Array.isArray(STATIC_PAYLOAD.documents) ? STATIC_PAYLOAD.documents : []).map((d) => {
+          const baseViews = Math.max(0, Number(d.views_count || 0));
+          const localBump = Math.max(0, Number(localViews[d.id] || 0));
+          return {
+            ...d,
+            _base_views_count: baseViews,
+            views_count: baseViews + localBump,
+          };
+        });
         applySettingsToUI();
         renderSidebarCategories();
         populateCategorySelect();
@@ -220,6 +337,7 @@
         renderActivity();
         await refreshDocuments();
         renderAll();
+        hydrateStaticViewCounts(state.staticDocuments);
         return;
       }
       await Promise.all([refreshAuth(), refreshSettings(), refreshCategories(), refreshStats(), refreshActivity()]);
@@ -738,6 +856,11 @@
 
         <h4>${escapeHtml(doc.title)}</h4>
         <p class="card-desc">${escapeHtml(doc.description || `${doc.category_icon} ${doc.category_path || doc.category_name}`)}</p>
+        <div class="card-views mono" data-views-doc-id="${doc.id}" title="Số lượt xem tài liệu">
+          <span aria-hidden="true">👁️</span>
+          <span class="card-views-num">${Number(doc.views_count || 0)}</span>
+          <span>lượt xem</span>
+        </div>
 
         <div class="tags">
           ${(doc.tags || []).slice(0, 4).map((t) => `<span>#${escapeHtml(t)}</span>`).join("")}
@@ -770,6 +893,7 @@
               <th>Tài liệu</th>
               <th>Thư mục</th>
               <th>Tệp / Dung lượng</th>
+              <th>Lượt xem</th>
               <th>Lượt tải</th>
               <th>Cập nhật</th>
               <th>Thao tác</th>
@@ -807,6 +931,7 @@
                     </td>
                     <td>${escapeHtml(doc.category_icon)} ${escapeHtml(doc.category_name)}</td>
                     <td class="mono">${escapeHtml(fileCell)}</td>
+                    <td class="mono" data-views-doc-id="${doc.id}">👁️ <span class="card-views-num">${Number(doc.views_count || 0)}</span></td>
                     <td class="mono">${doc.downloads_count}</td>
                     <td class="mono">${escapeHtml(formatDate(doc.updated_at))}</td>
                     <td>
@@ -1323,7 +1448,21 @@
     renderPreviewModalContent(localDoc);
     $("#previewModal").classList.add("active");
 
-    if (IS_STATIC) return;
+    if (IS_STATIC) {
+      const localViews = loadLocalViewsMap();
+      localViews[docId] = Math.max(0, Number(localViews[docId] || 0)) + 1;
+      saveLocalViewsMap(localViews);
+      const optimisticCount = Math.max(0, Number(localDoc.views_count || 0)) + 1;
+      syncDocViewsInDOM(docId, optimisticCount);
+
+      const remoteVal = await fetchAbacusCount(docId, "hit");
+      if (remoteVal !== null) {
+        const baseViews = Math.max(0, Number(localDoc._base_views_count ?? 0));
+        const merged = Math.max(baseViews + remoteVal, optimisticCount);
+        syncDocViewsInDOM(docId, merged);
+      }
+      return;
+    }
 
     try {
       const fresh = await apiFetch(`/api/documents/${docId}`);
@@ -1331,6 +1470,7 @@
       const idx = state.documents.findIndex((d) => d.id === docId);
       if (idx !== -1) state.documents[idx] = fresh;
       renderPreviewModalContent(fresh, false);
+      syncDocViewsInDOM(docId, fresh.views_count);
     } catch {
       // Keep local snapshot if view counter increment fails
     }
